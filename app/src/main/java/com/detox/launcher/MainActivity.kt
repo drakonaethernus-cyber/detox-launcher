@@ -18,7 +18,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
@@ -28,6 +31,15 @@ import java.util.*
 
 val Neon = Color(0xFF39FF6A); val Violet = Color(0xFF8B5CFF); val Cyan = Color(0xFF22D3EE)
 val Bg = Color(0xFF050807); val Card = Color(0xFF101613)
+val BgBrush = Brush.verticalGradient(listOf(Color(0xFF02120A), Color(0xFF050807), Color(0xFF120826), Color(0xFF02141A)))
+@Composable fun NeonBackground(content: @Composable BoxScope.() -> Unit) {
+    Box(Modifier.fillMaxSize().background(BgBrush)) {
+        Box(Modifier.size(340.dp).offset(x = (-120).dp, y = (-80).dp).background(Brush.radialGradient(listOf(Neon.copy(alpha=.28f), Color.Transparent)), RoundedCornerShape(50)))
+        Box(Modifier.size(380.dp).align(Alignment.TopEnd).offset(x = 140.dp, y = 120.dp).background(Brush.radialGradient(listOf(Violet.copy(alpha=.32f), Color.Transparent)), RoundedCornerShape(50)))
+        Box(Modifier.size(320.dp).align(Alignment.BottomStart).offset(x = (-100).dp, y = 90.dp).background(Brush.radialGradient(listOf(Cyan.copy(alpha=.22f), Color.Transparent)), RoundedCornerShape(50)))
+        content()
+    }
+}
 
 data class AppInfo(val label: String, val pkg: String)
 
@@ -63,11 +75,11 @@ class BlockActivity : ComponentActivity() {
                     if (ms <= 0) { finish(); break }
                     left = "%02d:%02d:%02d".format(ms/3600000, ms/60000%60, ms/1000%60); delay(1000)
                 } }
-                Column(Modifier.fillMaxSize().background(Bg).padding(32.dp),
+                Column(Modifier.fillMaxSize().background(BgBrush).padding(32.dp),
                     verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("🔒", fontSize = 56.sp)
                     Text("Detox ativo", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-                    Text("Perfil: $profile", color = Neon, fontSize = 18.sp)
+                    Text("Perfil: $profile", color = Cyan, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
                     Text("Falta $left", color = Color.White, fontSize = 22.sp)
                     Spacer(Modifier.height(24.dp))
                     Button(onClick = { startActivity(Intent(this@BlockActivity, MainActivity::class.java)) }) { Text("Voltar à tela inicial") }
@@ -105,12 +117,12 @@ class BlockActivity : ComponentActivity() {
     }
 }
 @Composable fun Page(title: String, back: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().background(Bg)) { TopBar(title, back)
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), content = content) }
+    NeonBackground { Column(Modifier.fillMaxSize()) { TopBar(title, back)
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), content = content) } }
 }
 @Composable fun MenuRow(title: String, subtitle: String, onClick: () -> Unit) {
     Card(Modifier.fillMaxWidth().padding(vertical = 6.dp).clickable { onClick() },
-        colors = CardDefaults.cardColors(containerColor = Card), shape = RoundedCornerShape(18.dp)) {
+        colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha=.07f)), shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, Neon.copy(alpha=.22f))) {
         Column(Modifier.padding(18.dp)) {
             Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             Text(subtitle, color = Color(0xFF9FB3A8), fontSize = 15.sp)
@@ -140,9 +152,12 @@ fun iconColor(pkg: String): Color = IconPalette[Math.floorMod(pkg.hashCode(), Ic
 
 @Composable fun LetterIcon(label: String, pkg: String, size: Int, font: Int) {
     val col = iconColor(pkg)
-    Box(Modifier.size(size.dp).background(col.copy(alpha = 0.16f), RoundedCornerShape((size/3).dp)),
+    val shape = RoundedCornerShape((size/3).dp)
+    Box(Modifier.size(size.dp).shadow(14.dp, shape, ambientColor = col, spotColor = col)
+        .background(Brush.linearGradient(listOf(col.copy(alpha=.95f), col.copy(alpha=.45f), Violet.copy(alpha=.65f))), shape)
+        .border(1.dp, Color.White.copy(alpha=.45f), shape),
         contentAlignment = Alignment.Center) {
-        Text(label.take(1).uppercase(), color = col, fontSize = font.sp, fontWeight = FontWeight.Bold)
+        Text(label.take(1).uppercase(), color = Color.White, fontSize = font.sp, fontWeight = FontWeight.ExtraBold)
     }
 }
 
@@ -192,11 +207,13 @@ fun dockApps(c: Context, apps: List<AppInfo>): List<AppInfo> {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Bg).padding(horizontal = 20.dp, vertical = 16.dp)) {
+    NeonBackground { Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp)) {
         if (query.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(query, { query = it }, placeholder = { Text("Buscar app") },
-                modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), singleLine = true)
+                modifier = Modifier.fillMaxWidth().shadow(10.dp, RoundedCornerShape(24.dp), ambientColor = Neon, spotColor = Cyan),
+                shape = RoundedCornerShape(24.dp), singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White.copy(alpha=.10f), unfocusedContainerColor = Color.White.copy(alpha=.07f), focusedBorderColor = Neon, unfocusedBorderColor = Cyan.copy(alpha=.45f), focusedTextColor = Color.White, unfocusedTextColor = Color.White))
             Spacer(Modifier.height(16.dp))
             val results = visible.filter { it.label.contains(query, ignoreCase = true) }
             LazyVerticalGrid(GridCells.Fixed(cols), Modifier.weight(1f),
@@ -211,14 +228,16 @@ fun dockApps(c: Context, apps: List<AppInfo>): List<AppInfo> {
                     Column(Modifier.fillMaxSize().padding(top = 48.dp)) {
                         if (Store.getBool(c, "show_clock", true)) {
                             Text(SimpleDateFormat("HH:mm", Locale.getDefault()).format(now),
-                                color = Color.White, fontSize = 72.sp, fontWeight = FontWeight.Light)
+                                style = TextStyle(brush = Brush.horizontalGradient(listOf(Color.White, Neon, Cyan)), fontSize = 80.sp, fontWeight = FontWeight.ExtraBold))
                             Text(SimpleDateFormat("EEEE, d 'de' MMMM", Locale("pt", "BR")).format(now),
-                                color = Neon, fontSize = 18.sp)
+                                color = Cyan, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
                         }
                         Spacer(Modifier.height(28.dp))
                         if (Store.getBool(c, "show_search", true)) {
                             OutlinedTextField(query, { query = it }, placeholder = { Text("Buscar app") },
-                                modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), singleLine = true)
+                                modifier = Modifier.fillMaxWidth().shadow(10.dp, RoundedCornerShape(24.dp), ambientColor = Neon, spotColor = Cyan),
+                shape = RoundedCornerShape(24.dp), singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White.copy(alpha=.10f), unfocusedContainerColor = Color.White.copy(alpha=.07f), focusedBorderColor = Neon, unfocusedBorderColor = Cyan.copy(alpha=.45f), focusedTextColor = Color.White, unfocusedTextColor = Color.White))
                         }
                         Spacer(Modifier.weight(1f))
                         Text("Deslize para o lado para ver os apps →",
@@ -247,7 +266,7 @@ fun dockApps(c: Context, apps: List<AppInfo>): List<AppInfo> {
         }
         // Dock de verdade: Telefone, Mensagens, Camera + Ajustes do launcher
         if (Store.getBool(c, "show_dock", true)) {
-            Row(Modifier.fillMaxWidth().background(Card, RoundedCornerShape(28.dp)).padding(14.dp),
+            Row(Modifier.fillMaxWidth().shadow(16.dp, RoundedCornerShape(30.dp), ambientColor = Violet, spotColor = Neon).background(Color.White.copy(alpha=.09f), RoundedCornerShape(30.dp)).border(1.dp, Color.White.copy(alpha=.22f), RoundedCornerShape(30.dp)).padding(14.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 dock.forEach { app ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally,
@@ -258,15 +277,15 @@ fun dockApps(c: Context, apps: List<AppInfo>): List<AppInfo> {
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.clickable { openSettings() }) {
-                    Box(Modifier.size(56.dp).background(Violet.copy(alpha = 0.22f), RoundedCornerShape(19.dp)),
+                    Box(Modifier.size(56.dp).shadow(14.dp, RoundedCornerShape(19.dp), ambientColor = Violet, spotColor = Violet).background(Brush.linearGradient(listOf(Violet, Cyan)), RoundedCornerShape(19.dp)).border(1.dp, Color.White.copy(alpha=.45f), RoundedCornerShape(19.dp)),
                         contentAlignment = Alignment.Center) {
-                        Text("⚙", color = Violet, fontSize = 28.sp)
+                        Text("⚙", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                     }
                     if (showNames) Text("Ajustes", color = Color.White, fontSize = 12.sp)
                 }
             }
         }
-    }
+    } }
 }
 
 @Composable fun SettingsMenu(back: () -> Unit, open: (String) -> Unit) {
