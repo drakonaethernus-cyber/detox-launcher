@@ -16,11 +16,14 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -29,16 +32,32 @@ import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.*
 
-val Neon = Color(0xFF39FF6A); val Violet = Color(0xFF8B5CFF); val Cyan = Color(0xFF22D3EE)
-val Bg = Color(0xFF050807); val Card = Color(0xFF101613)
-val BgBrush = Brush.verticalGradient(listOf(Color(0xFF02120A), Color(0xFF050807), Color(0xFF120826), Color(0xFF02141A)))
+val Neon = Color(0xFF22E58A); val Violet = Color(0xFF8B6CFF); val Cyan = Color(0xFF22D3EE)
+val Pink = Color(0xFFFF5DA2); val Orange = Color(0xFFFF9A3D); val Danger = Color(0xFFFF6B6F)
+val Bg = Color(0xFF070B14); val Card = Color(0xFF0E1626); val Card2 = Color(0xFF16223A)
+val Ink = Color(0xFFF4F7FF); val Muted = Color(0xFF9AA8C3); val Line = Color(0xFF22314F); val OnAccent = Color(0xFF04150C)
+var Sora: FontFamily = FontFamily.SansSerif
+fun loadSora(c: Context) {
+    try {
+        val f = java.io.File(c.cacheDir, "sora.ttf")
+        if (!f.exists()) {
+            val raw = c.assets.open("sora.ttf.b64").bufferedReader().readText()
+            f.writeBytes(android.util.Base64.decode(raw, android.util.Base64.DEFAULT))
+        }
+        android.graphics.Typeface.createFromFile(f)?.let { Sora = FontFamily(it) }
+    } catch (e: Exception) { /* mantem SansSerif */ }
+}
+fun wallpaperBrush(name: String): Brush = when(name) {
+    "noite roxa" -> Brush.linearGradient(0f to Color(0xFF1A0533), .55f to Color(0xFF4C1D95), 1f to Color(0xFF0F172A))
+    "oceano" -> Brush.linearGradient(0f to Color(0xFF012A4A), .55f to Color(0xFF01497C), 1f to Color(0xFF0277BD))
+    "preto" -> Brush.verticalGradient(listOf(Color(0xFF000000), Color(0xFF111827)))
+    "por do sol" -> Brush.linearGradient(0f to Color(0xFF431407), .5f to Color(0xFF9A3412), 1f to Color(0xFF831843))
+    else -> Brush.linearGradient(0f to Color(0xFF0A4A34), .55f to Color(0xFF071426), 1f to Color(0xFF34165E))
+}
+val BgBrush = wallpaperBrush("lago")
 @Composable fun NeonBackground(content: @Composable BoxScope.() -> Unit) {
-    Box(Modifier.fillMaxSize().background(BgBrush)) {
-        Box(Modifier.size(340.dp).offset(x = (-120).dp, y = (-80).dp).background(Brush.radialGradient(listOf(Neon.copy(alpha=.28f), Color.Transparent)), RoundedCornerShape(50)))
-        Box(Modifier.size(380.dp).align(Alignment.TopEnd).offset(x = 140.dp, y = 120.dp).background(Brush.radialGradient(listOf(Violet.copy(alpha=.32f), Color.Transparent)), RoundedCornerShape(50)))
-        Box(Modifier.size(320.dp).align(Alignment.BottomStart).offset(x = (-100).dp, y = 90.dp).background(Brush.radialGradient(listOf(Cyan.copy(alpha=.22f), Color.Transparent)), RoundedCornerShape(50)))
-        content()
-    }
+    val c = LocalContext.current
+    Box(Modifier.fillMaxSize().background(wallpaperBrush(Store.getStr(c, "theme", "lago")))) { content() }
 }
 
 data class AppInfo(val label: String, val pkg: String)
@@ -59,16 +78,18 @@ fun launch(c: Context, pkg: String) {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme(colorScheme = darkColorScheme(primary = Neon, background = Bg, surface = Card)) { App() } }
+        loadSora(this)
+        setContent { MaterialTheme(colorScheme = darkColorScheme(primary = Neon, onPrimary = OnAccent, background = Bg, surface = Card, onSurface = Ink, outline = Line)) { App() } }
     }
 }
 
 class BlockActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        loadSora(this)
         val profile = intent.getStringExtra("profile") ?: ""
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = Neon, background = Bg)) {
+            MaterialTheme(colorScheme = darkColorScheme(primary = Neon, onPrimary = OnAccent, background = Bg, surface = Card, onSurface = Ink, outline = Line)) {
                 var left by remember { mutableStateOf("") }
                 LaunchedEffect(Unit) { while (true) {
                     val ms = Store.activeUntil(this@BlockActivity) - System.currentTimeMillis()
@@ -77,10 +98,10 @@ class BlockActivity : ComponentActivity() {
                 } }
                 Column(Modifier.fillMaxSize().background(BgBrush).padding(32.dp),
                     verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("🔒", fontSize = 56.sp)
-                    Text("Detox ativo", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                    Icon(Icons.Outlined.Lock, null, tint = Danger, modifier = Modifier.size(56.dp))
+                    Text("Detox ativo", color = Ink, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                     Text("Perfil: $profile", color = Cyan, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Falta $left", color = Color.White, fontSize = 22.sp)
+                    Text("Falta $left", color = Ink, fontSize = 22.sp)
                     Spacer(Modifier.height(24.dp))
                     Button(onClick = { startActivity(Intent(this@BlockActivity, MainActivity::class.java)) }) { Text("Voltar à tela inicial") }
                 }
@@ -110,74 +131,134 @@ class BlockActivity : ComponentActivity() {
     }
 }
 
-@Composable fun TopBar(title: String, back: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("←", color = Neon, fontSize = 28.sp, modifier = Modifier.clickable { back() }.padding(end = 16.dp))
-        Text(title, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+@Composable fun TopBar(title: String, back: () -> Unit, icon: ImageVector = Icons.Outlined.Settings, iconColor: Color = Cyan, backLabel: String = "Tela inicial", subtitle: String = "") {
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.background(Card, RoundedCornerShape(50)).clickable { back() }.padding(start = 12.dp, end = 20.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.ArrowBack, null, tint = Ink, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(6.dp)); Text(backLabel, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Sora)
+        }
+        Spacer(Modifier.height(20.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = iconColor, modifier = Modifier.size(36.dp)); Spacer(Modifier.width(12.dp))
+            Text(title, color = Ink, fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Sora, lineHeight = 40.sp)
+        }
+        if (subtitle.isNotEmpty()) { Spacer(Modifier.height(8.dp)); Text(subtitle, color = Muted, fontSize = 18.sp) }
+        Spacer(Modifier.height(24.dp))
     }
 }
-@Composable fun Page(title: String, back: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    NeonBackground { Column(Modifier.fillMaxSize()) { TopBar(title, back)
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), content = content) } }
-}
-@Composable fun MenuRow(title: String, subtitle: String, onClick: () -> Unit) {
-    Card(Modifier.fillMaxWidth().padding(vertical = 6.dp).clickable { onClick() },
-        colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha=.07f)), shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, Neon.copy(alpha=.22f))) {
-        Column(Modifier.padding(18.dp)) {
-            Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, color = Color(0xFF9FB3A8), fontSize = 15.sp)
+@Composable fun Page(title: String, back: () -> Unit, icon: ImageVector = Icons.Outlined.Settings, iconColor: Color = Cyan, subtitle: String = "", content: @Composable ColumnScope.() -> Unit) {
+    Box(Modifier.fillMaxSize().background(Bg)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 64.dp)) {
+            TopBar(title, back, icon, iconColor, "Configurações", subtitle); content()
         }
     }
 }
-@Composable fun ToggleRow(title: String, subtitle: String, key: String, def: Boolean = false) {
+@Composable fun SectionTitle(text: String) {
+    Text(text.uppercase(), color = Muted, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Sora, letterSpacing = 1.sp)
+    Spacer(Modifier.height(10.dp))
+}
+@Composable fun MenuCard(content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().background(Card, RoundedCornerShape(24.dp)), content = content)
+}
+@Composable fun MenuRow(title: String, subtitle: String, icon: ImageVector = Icons.Outlined.GridView, iconBg: Color = Cyan, iconTint: Color = OnAccent, divider: Boolean = false, onClick: () -> Unit) {
+    Column {
+        if (divider) Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
+        Row(Modifier.fillMaxWidth().clickable { onClick() }.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).background(iconBg, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                Icon(icon, null, tint = iconTint, modifier = Modifier.size(26.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, color = Ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Sora)
+                Text(subtitle, color = Muted, fontSize = 16.sp)
+            }
+            Icon(Icons.Outlined.ChevronRight, null, tint = Muted, modifier = Modifier.size(26.dp))
+        }
+    }
+}
+@Composable fun ToggleRow(title: String, subtitle: String, key: String, def: Boolean = false, icon: ImageVector = Icons.Outlined.Tune, danger: Boolean = false) {
     val c = LocalContext.current
     var v by remember { mutableStateOf(Store.getBool(c, key, def)) }
-    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontSize = 18.sp)
-            if (subtitle.isNotEmpty()) Text(subtitle, color = Color(0xFF9FB3A8), fontSize = 14.sp)
+    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(44.dp).background(if (v) Cyan else Card2, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = if (v) OnAccent else Muted, modifier = Modifier.size(24.dp))
         }
-        Switch(checked = v, onCheckedChange = { v = it; Store.putBool(c, key, it) })
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Sora)
+            if (subtitle.isNotEmpty()) Text(subtitle, color = Muted, fontSize = 16.sp)
+        }
+        Switch(checked = v, onCheckedChange = { v = it; Store.putBool(c, key, it) },
+            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = if (danger) Danger else Neon, uncheckedThumbColor = Muted, uncheckedTrackColor = Card2, uncheckedBorderColor = Card2))
     }
 }
+@Composable fun OptionCard(content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().background(Card, RoundedCornerShape(24.dp)).padding(20.dp), content = content)
+}
+@Composable fun SimField(value: String, onValue: (String) -> Unit, label: String, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    OutlinedTextField(value, onValue, label = { Text(label) }, modifier = modifier.fillMaxWidth(), enabled = enabled, singleLine = true,
+        shape = RoundedCornerShape(16.dp),
+        colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Card2, unfocusedContainerColor = Card2, disabledContainerColor = Card2, focusedBorderColor = Cyan, unfocusedBorderColor = Line, focusedTextColor = Ink, unfocusedTextColor = Ink, focusedLabelColor = Cyan, unfocusedLabelColor = Muted))
+}
 
-// Identidade visual: todo app usa icone de letra colorida (cor fixa derivada do pacote),
-// inclusive apps instalados depois. Sem icone real, pra nao quebrar o visual.
+// Ícones exatamente como na simulação: quadrado de cor sólida chapada, raio 16dp,
+// glifo branco de contorno. Apps fora do catálogo mantêm a letra branca no mesmo
+// quadrado, pra qualquer app novo entrar no visual sem quebrar a identidade.
+data class IconSpec(val color: Color, val icon: ImageVector?)
+fun iconSpec(app: AppInfo): IconSpec {
+    val k = (app.label + " " + app.pkg).lowercase()
+    fun has(vararg words: String) = words.any { k.contains(it) }
+    return when {
+        has("whatsapp") -> IconSpec(Color(0xFF1EB85C), Icons.Outlined.ChatBubbleOutline)
+        has("instagram") -> IconSpec(Color(0xFFE63D8F), Icons.Outlined.CameraAlt)
+        has("tiktok", "tik tok") -> IconSpec(Color(0xFF3A3F5C), Icons.Outlined.MusicNote)
+        has("youtube") -> IconSpec(Color(0xFFE62117), Icons.Outlined.PlayArrow)
+        has("chrome") -> IconSpec(Color(0xFF2F7DE1), Icons.Outlined.Language)
+        has("hyper") -> IconSpec(Color(0xFF6D4AFF), Icons.Outlined.Explore)
+        has("telefone", "phone", "dialer") -> IconSpec(Color(0xFF00A86B), Icons.Outlined.Phone)
+        has("relógio", "relogio", "clock") -> IconSpec(Color(0xFF5B5BD6), Icons.Outlined.AccessTime)
+        has("notas", "notes", "notebook") -> IconSpec(Color(0xFFF2A007), Icons.Outlined.NoteAlt)
+        has("música", "musica", "music", "spotify") -> IconSpec(Color(0xFFF2760A), Icons.Outlined.MusicNote)
+        has("câmera", "camera") -> IconSpec(Color(0xFF33415E), Icons.Outlined.PhotoCamera)
+        has("galeria", "gallery", "fotos", "photos") -> IconSpec(Color(0xFF9B51E0), Icons.Outlined.Image)
+        has("e-mail", "email", "gmail", "mail") -> IconSpec(Color(0xFFD93025), Icons.Outlined.MailOutline)
+        has("mapas", "maps", "map") -> IconSpec(Color(0xFF0AA67A), Icons.Outlined.Place)
+        has("banco", "bank") -> IconSpec(Color(0xFF7C3AED), Icons.Outlined.AccountBalance)
+        has("jogos", "games", "game") -> IconSpec(Color(0xFF0EA5B7), Icons.Outlined.SportsEsports)
+        has("ajustes", "configurações", "configuracoes", "settings") -> IconSpec(Color(0xFF475569), Icons.Outlined.Settings)
+        has("mensagens", "messages", "sms") -> IconSpec(Color(0xFF1EB85C), Icons.Outlined.ChatBubbleOutline)
+        else -> IconSpec(iconColor(app.pkg), null)
+    }
+}
 val IconPalette = listOf(
-    Color(0xFF39FF6A), Color(0xFF22D3EE), Color(0xFF8B5CFF), Color(0xFFFF4D8D),
-    Color(0xFFFFB020), Color(0xFFFF5A3C), Color(0xFF3C8BFF), Color(0xFF2EE6A8),
-    Color(0xFFE6E63C), Color(0xFFB45CFF)
+    Color(0xFF22E58A), Color(0xFF22D3EE), Color(0xFF8B6CFF), Color(0xFFFF5DA2),
+    Color(0xFFFF9A3D), Color(0xFF2F7DE1), Color(0xFF0AA67A), Color(0xFF7C3AED),
+    Color(0xFFE63D8F), Color(0xFF0EA5B7)
 )
 fun iconColor(pkg: String): Color = IconPalette[Math.floorMod(pkg.hashCode(), IconPalette.size)]
 
-@Composable fun LetterIcon(label: String, pkg: String, size: Int, font: Int) {
-    val col = iconColor(pkg)
-    val shape = RoundedCornerShape((size/3).dp)
-    Box(Modifier.size(size.dp).shadow(14.dp, shape, ambientColor = col, spotColor = col)
-        .background(Brush.linearGradient(listOf(col.copy(alpha=.95f), col.copy(alpha=.45f), Violet.copy(alpha=.65f))), shape)
-        .border(1.dp, Color.White.copy(alpha=.45f), shape),
-        contentAlignment = Alignment.Center) {
-        Text(label.take(1).uppercase(), color = Color.White, fontSize = font.sp, fontWeight = FontWeight.ExtraBold)
+@Composable fun AppIcon(app: AppInfo, size: Int = 52) {
+    val spec = iconSpec(app)
+    Box(Modifier.size(size.dp).background(spec.color, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+        if (spec.icon != null) Icon(spec.icon, null, tint = Color.White, modifier = Modifier.size((size * 28 / 52).dp))
+        else Text(app.label.take(1).uppercase(), color = Ink, fontSize = (size * 28 / 52).sp, fontWeight = FontWeight.ExtraBold, fontFamily = Sora)
+    }
+}
+@Composable fun SettingsIcon(size: Int = 52) {
+    Box(Modifier.size(size.dp).background(Color(0xFF475569), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+        Icon(Icons.Outlined.Settings, null, tint = Color.White, modifier = Modifier.size((size * 28 / 52).dp))
     }
 }
 
-
 fun dockApps(c: Context, apps: List<AppInfo>): List<AppInfo> {
-    val pm = c.packageManager
-    fun resolve(intent: Intent): AppInfo? {
-        val pkg = pm.resolveActivity(intent, 0)?.activityInfo?.packageName ?: return null
-        return apps.firstOrNull { it.pkg == pkg }
-    }
+    fun find(vararg words: String) = apps.firstOrNull { a -> words.any { (a.label + " " + a.pkg).lowercase().contains(it) } }
     val picks = listOfNotNull(
-        resolve(Intent(Intent.ACTION_DIAL)),
-        resolve(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MESSAGING)),
-        resolve(Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE))
+        find("telefone", "phone", "dialer"),
+        find("whatsapp"),
+        find("câmera", "camera"),
+        find("hyper")
     ).distinctBy { it.pkg }
-    // Completa com favoritos comuns se algum nao resolver
-    val extra = apps.filter { it.pkg !in picks.map { p -> p.pkg } &&
-        listOf("whatsapp","chrome","camera","telefone","phone","mensagens","messages")
-            .any { k -> it.label.lowercase().contains(k) || it.pkg.contains(k) } }
-    return (picks + extra).distinctBy { it.pkg }.take(3)
+    return if (picks.isNotEmpty()) picks else apps.take(4)
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -190,116 +271,116 @@ fun dockApps(c: Context, apps: List<AppInfo>): List<AppInfo> {
     val active = Store.activeProfile(c)
     val allowed = Store.allowedPackages(c)
     val cols = Store.getInt(c, "grid_cols", 4).coerceIn(3, 5)
+    val iconSize = Store.getInt(c, "icon_size", 52)
     val showNames = Store.getBool(c, "show_names", true)
     val visible = apps.filter { active == null || allowed.contains(it.pkg) }
     val dock = remember(visible) { dockApps(c, visible) }
-    val rest = visible.filter { it.pkg !in dock.map { d -> d.pkg } }
     val perPage = cols * 5
-    val pages = rest.chunked(perPage)
-    val pageCount = 1 + pages.size
-    val pager = rememberPagerState(pageCount = { pageCount })
+    val pages = visible.chunked(perPage).ifEmpty { listOf(emptyList()) }
+    val pager = rememberPagerState(pageCount = { pages.size })
 
     @Composable fun AppCell(app: AppInfo) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.clickable { launch(c, app.pkg) }.padding(vertical = 4.dp)) {
-            LetterIcon(app.label, app.pkg, 60, 26)
-            if (showNames) Text(app.label, color = Color.White, fontSize = 13.sp, maxLines = 1)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.clickable { launch(c, app.pkg) }) {
+            AppIcon(app, iconSize)
+            if (showNames) Text(app.label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+    }
+    @Composable fun SearchBar() {
+        Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha = .15f), RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Search, null, tint = Color.White.copy(alpha = .7f), modifier = Modifier.size(20.dp))
+            TextField(query, { query = it }, placeholder = { Text("Buscar app", color = Color.White.copy(alpha = .6f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold) },
+                modifier = Modifier.weight(1f), singleLine = true,
+                textStyle = TextStyle(color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold),
+                colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = Color.White))
+            if (query.isNotEmpty()) Box(Modifier.size(36.dp).background(Color.White.copy(alpha = .15f), RoundedCornerShape(50)).clickable { query = "" }, contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Close, null, tint = Color.White, modifier = Modifier.size(18.dp))
+            }
         }
     }
 
-    NeonBackground { Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp)) {
+    NeonBackground { Column(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 12.dp)) {
+        if (Store.getBool(c, "show_clock", true)) {
+            Spacer(Modifier.height(12.dp))
+            Text(SimpleDateFormat("EEEE, d 'de' MMMM", Locale("pt", "BR")).format(now).replaceFirstChar { it.titlecase(Locale("pt", "BR")) },
+                color = Color.White.copy(alpha = .75f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(SimpleDateFormat("HH:mm", Locale.getDefault()).format(now),
+                color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Sora, lineHeight = 48.sp)
+        }
+        if (Store.getBool(c, "show_search", true)) { Spacer(Modifier.height(12.dp)); SearchBar() }
+        Spacer(Modifier.height(16.dp))
         if (query.isNotEmpty()) {
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(query, { query = it }, placeholder = { Text("Buscar app") },
-                modifier = Modifier.fillMaxWidth().shadow(10.dp, RoundedCornerShape(24.dp), ambientColor = Neon, spotColor = Cyan),
-                shape = RoundedCornerShape(24.dp), singleLine = true,
-                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White.copy(alpha=.10f), unfocusedContainerColor = Color.White.copy(alpha=.07f), focusedBorderColor = Neon, unfocusedBorderColor = Cyan.copy(alpha=.45f), focusedTextColor = Color.White, unfocusedTextColor = Color.White))
-            Spacer(Modifier.height(16.dp))
             val results = visible.filter { it.label.contains(query, ignoreCase = true) }
             LazyVerticalGrid(GridCells.Fixed(cols), Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(results) { app -> AppCell(app) }
             }
         } else {
             HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
-                if (page == 0) {
-                    // Tela inicial limpa, igual a simulacao: relogio, data e busca.
-                    Column(Modifier.fillMaxSize().padding(top = 48.dp)) {
-                        if (Store.getBool(c, "show_clock", true)) {
-                            Text(SimpleDateFormat("HH:mm", Locale.getDefault()).format(now),
-                                style = TextStyle(brush = Brush.horizontalGradient(listOf(Color.White, Neon, Cyan)), fontSize = 80.sp, fontWeight = FontWeight.ExtraBold))
-                            Text(SimpleDateFormat("EEEE, d 'de' MMMM", Locale("pt", "BR")).format(now),
-                                color = Cyan, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                val pageApps = pages.getOrElse(page) { emptyList() }
+                LazyVerticalGrid(GridCells.Fixed(cols), Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
+                    userScrollEnabled = false) {
+                    items(pageApps) { app -> AppCell(app) }
+                    if (page == pages.lastIndex) item {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.clickable { openSettings() }) {
+                            SettingsIcon(iconSize)
+                            if (showNames) Text("Ajustes", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
-                        Spacer(Modifier.height(28.dp))
-                        if (Store.getBool(c, "show_search", true)) {
-                            OutlinedTextField(query, { query = it }, placeholder = { Text("Buscar app") },
-                                modifier = Modifier.fillMaxWidth().shadow(10.dp, RoundedCornerShape(24.dp), ambientColor = Neon, spotColor = Cyan),
-                shape = RoundedCornerShape(24.dp), singleLine = true,
-                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White.copy(alpha=.10f), unfocusedContainerColor = Color.White.copy(alpha=.07f), focusedBorderColor = Neon, unfocusedBorderColor = Cyan.copy(alpha=.45f), focusedTextColor = Color.White, unfocusedTextColor = Color.White))
-                        }
-                        Spacer(Modifier.weight(1f))
-                        Text("Deslize para o lado para ver os apps →",
-                            color = Color(0xFF9FB3A8), fontSize = 15.sp,
-                            modifier = Modifier.align(Alignment.CenterHorizontally))
-                        Spacer(Modifier.height(16.dp))
-                    }
-                } else {
-                    val pageApps = pages.getOrElse(page - 1) { emptyList() }
-                    LazyVerticalGrid(GridCells.Fixed(cols), Modifier.fillMaxSize().padding(top = 24.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(18.dp),
-                        userScrollEnabled = false) {
-                        items(pageApps) { app -> AppCell(app) }
                     }
                 }
             }
-            // Pontinhos das paginas
-            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp),
-                horizontalArrangement = Arrangement.Center) {
-                repeat(pageCount) { i ->
-                    Box(Modifier.padding(horizontal = 4.dp).size(if (i == pager.currentPage) 10.dp else 7.dp)
-                        .background(if (i == pager.currentPage) Neon else Color(0xFF3A4A42), RoundedCornerShape(50)))
+            if (pages.size > 1) Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.Center) {
+                repeat(pages.size) { i ->
+                    Box(Modifier.padding(horizontal = 4.dp).size(if (i == pager.currentPage) 8.dp else 6.dp)
+                        .background(if (i == pager.currentPage) Color.White else Color.White.copy(alpha = .35f), RoundedCornerShape(50)))
                 }
             }
         }
-        // Dock de verdade: Telefone, Mensagens, Camera + Ajustes do launcher
         if (Store.getBool(c, "show_dock", true)) {
-            Row(Modifier.fillMaxWidth().shadow(16.dp, RoundedCornerShape(30.dp), ambientColor = Violet, spotColor = Neon).background(Color.White.copy(alpha=.09f), RoundedCornerShape(30.dp)).border(1.dp, Color.White.copy(alpha=.22f), RoundedCornerShape(30.dp)).padding(14.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha = .10f), RoundedCornerShape(28.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
                 dock.forEach { app ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally,
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.clickable { launch(c, app.pkg) }) {
-                        LetterIcon(app.label, app.pkg, 56, 24)
-                        if (showNames) Text(app.label, color = Color.White, fontSize = 12.sp, maxLines = 1)
+                        AppIcon(app, iconSize)
+                        if (showNames) Text(app.label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.clickable { openSettings() }) {
-                    Box(Modifier.size(56.dp).shadow(14.dp, RoundedCornerShape(19.dp), ambientColor = Violet, spotColor = Violet).background(Brush.linearGradient(listOf(Violet, Cyan)), RoundedCornerShape(19.dp)).border(1.dp, Color.White.copy(alpha=.45f), RoundedCornerShape(19.dp)),
-                        contentAlignment = Alignment.Center) {
-                        Text("⚙", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                    }
-                    if (showNames) Text("Ajustes", color = Color.White, fontSize = 12.sp)
                 }
             }
+            Spacer(Modifier.height(8.dp))
         }
     } }
 }
 
 @Composable fun SettingsMenu(back: () -> Unit, open: (String) -> Unit) {
-    Page("Configurações", back) {
-        Text("DETOX", color = Neon, fontWeight = FontWeight.Bold)
-        MenuRow("Iniciar detox", "Escolher perfil e duração") { open("start") }
-        MenuRow("Perfis", "Apps permitidos, dias e horários") { open("profiles") }
-        MenuRow("Modo rigoroso", "Geral, com configurações avançadas") { open("strict") }
-        Spacer(Modifier.height(16.dp)); Text("LAUNCHER", color = Neon, fontWeight = FontWeight.Bold)
-        MenuRow("Aparência", "Tema, grade, ícones e nomes") { open("appearance") }
-        MenuRow("Comportamento", "Busca, dock e modo rápido") { open("behavior") }
-        MenuRow("Gestos", "Deslizar e dois toques") { open("gestures") }
-        Spacer(Modifier.height(16.dp)); Text("AJUDA", color = Neon, fontWeight = FontWeight.Bold)
-        MenuRow("Ativação e permissões", "Tela inicial padrão e super permissões") { open("help") }
+    val c = LocalContext.current
+    val active = Store.activeProfile(c)
+    Box(Modifier.fillMaxSize().background(Bg)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 64.dp)) {
+            TopBar("Configurações", back, Icons.Outlined.Settings, Cyan, "Tela inicial", "O detox mora aqui dentro, pra tela inicial ficar limpa.")
+            SectionTitle("Detox")
+            MenuCard {
+                MenuRow(if (active != null) "Detox ativo" else "Iniciar detox", if (active != null) "Perfil $active em andamento" else "Escolher perfil e duração", Icons.Outlined.Timer, Neon, OnAccent) { open("start") }
+                MenuRow("Perfis de apps permitidos", "Apps, dias e horários dentro do perfil", Icons.Outlined.GridView, Violet, Color.White, true) { open("profiles") }
+                MenuRow("Modo rigoroso", "Geral, com configurações avançadas", Icons.Outlined.Whatshot, Danger, Color.White, true) { open("strict") }
+            }
+            Spacer(Modifier.height(28.dp)); SectionTitle("Launcher")
+            MenuCard {
+                MenuRow("Aparência", "Papel de parede, grade e ícones", Icons.Outlined.Palette, Cyan, OnAccent) { open("appearance") }
+                MenuRow("Tela inicial", "Relógio, busca, nomes e dock", Icons.Outlined.GridView, Cyan, OnAccent, true) { open("behavior") }
+                MenuRow("Gestos", "Deslizar e dois toques", Icons.Outlined.PanTool, Cyan, OnAccent, true) { open("gestures") }
+                MenuRow("Comportamento", "Esconder bloqueados e modo rápido", Icons.Outlined.Tune, Cyan, OnAccent, true) { open("behavior") }
+            }
+            Spacer(Modifier.height(28.dp)); SectionTitle("Ajuda")
+            MenuCard {
+                MenuRow("Ativação e desempenho", "Tela inicial padrão e super permissões", Icons.Outlined.HelpOutline, Card2, Cyan) { open("help") }
+            }
+            Spacer(Modifier.height(28.dp))
+            Text("Detox Launcher", color = Muted, fontSize = 14.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+        }
     }
 }
 
@@ -309,25 +390,25 @@ fun dockApps(c: Context, apps: List<AppInfo>): List<AppInfo> {
     var selected by remember { mutableStateOf(profiles.firstOrNull()?.name ?: "") }
     var minutes by remember { mutableStateOf(30) }
     val active = Store.activeProfile(c)
-    Page("Iniciar detox", back) {
+    Page("Iniciar detox", back, Icons.Outlined.Timer, Neon, "Escolha o perfil e por quanto tempo.") {
         if (active != null) {
             Text("Detox ativo: $active", color = Neon, fontSize = 20.sp)
             if (Store.activeStrict(c)) {
-                Text("Modo rigoroso: encerrar exige o ritual de saída.", color = Color.White)
+                Text("Modo rigoroso: encerrar exige o ritual de saída.", color = Ink)
                 StrictExit { back() }
             } else {
                 Button(onClick = { Store.stopDetox(c); back() }) { Text("Encerrar detox") }
             }
         } else {
-            Text("Perfil", color = Color.White, fontSize = 18.sp)
+            Text("Perfil", color = Ink, fontSize = 18.sp)
             profiles.forEach { p ->
                 Row(Modifier.fillMaxWidth().clickable { selected = p.name }.padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(selected == p.name, { selected = p.name })
-                    Text(p.name, color = Color.White, fontSize = 18.sp)
+                    Text(p.name, color = Ink, fontSize = 18.sp)
                 }
             }
-            Text("Duração", color = Color.White, fontSize = 18.sp)
+            Text("Duração", color = Ink, fontSize = 18.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(5, 15, 30, 60, 120, 240).forEach { m ->
                     FilterChip(minutes == m, { minutes = m }, label = { Text(if (m < 60) "${m}min" else "${m/60}h") })
@@ -356,9 +437,9 @@ fun dockApps(c: Context, apps: List<AppInfo>): List<AppInfo> {
         Text("Reza braba", color = Violet, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Button(onClick = { held = true; cooldownEnd = System.currentTimeMillis() + coolSec * 1000L },
             enabled = !held) { Text(if (held) "Segurado ✓" else "1 · Segurar e confirmar") }
-        OutlinedTextField(phrase, { phrase = it }, label = { Text("2 · Digite: $target") }, modifier = Modifier.fillMaxWidth())
+        SimField(phrase, { phrase = it }, "2 · Digite: $target")
         val remaining = ((cooldownEnd - System.currentTimeMillis()) / 1000).coerceAtLeast(0)
-        Text("3 · Resfriamento: ${remaining}s", color = Color.White)
+        Text("3 · Resfriamento: ${remaining}s", color = Ink)
         Button(onClick = { Store.stopDetox(c); done() },
             enabled = held && phrase.trim() == target && remaining == 0L && cooldownEnd > 0,
             modifier = Modifier.fillMaxWidth()) { Text("Encerrar mesmo assim") }
@@ -369,12 +450,12 @@ fun dockApps(c: Context, apps: List<AppInfo>): List<AppInfo> {
     val c = LocalContext.current
     val profiles = remember { Store.profiles(c) }
     var newName by remember { mutableStateOf("") }
-    Page("Perfis", back) {
-        profiles.forEach { p ->
-            MenuRow(p.name, "${p.apps.size} apps · ${p.schedules.joinToString { it.days + " " + it.start }}") { edit(p.name) }
-        }
+    Page("Perfis", back, Icons.Outlined.GridView, Violet, "Apps permitidos, dias e horários dentro de cada perfil.") {
+        MenuCard { profiles.forEachIndexed { i, p ->
+            MenuRow(p.name, "${p.apps.size} apps · ${p.schedules.joinToString { it.days + " " + it.start }}", Icons.Outlined.GridView, Violet, Color.White, i > 0) { edit(p.name) }
+        } }
         Spacer(Modifier.height(12.dp))
-        OutlinedTextField(newName, { newName = it }, label = { Text("Novo perfil") }, modifier = Modifier.fillMaxWidth())
+        SimField(newName, { newName = it }, "Novo perfil")
         Button(onClick = {
             if (newName.isNotBlank()) { profiles.add(Profile(newName.trim())); Store.saveProfiles(c, profiles); newName = "" }
         }) { Text("Adicionar perfil") }
@@ -389,13 +470,13 @@ fun dockApps(c: Context, apps: List<AppInfo>): List<AppInfo> {
     var query by remember { mutableStateOf("") }
     var refresh by remember { mutableStateOf(0) }
     val locked = Store.activeStrict(c)
-    Page(name, back) {
+    Page(name, back, Icons.Outlined.GridView, Violet) {
         if (locked) Text("🔒 Edições bloqueadas pelo modo rigoroso.", color = Violet, fontSize = 17.sp)
-        Text("Apps permitidos", color = Neon, fontWeight = FontWeight.Bold, fontSize = 19.sp)
-        OutlinedTextField(query, { query = it }, placeholder = { Text("Buscar app") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        Text("Apps permitidos", color = Ink, fontWeight = FontWeight.ExtraBold, fontFamily = Sora, fontSize = 18.sp)
+        SimField(query, { query = it }, "Buscar app")
         apps.filter { query.isEmpty() || it.label.contains(query, true) }.take(60).forEach { app ->
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(app.label, color = Color.White, modifier = Modifier.weight(1f), fontSize = 17.sp)
+                Text(app.label, color = Ink, modifier = Modifier.weight(1f), fontSize = 17.sp)
                 Switch(checked = profile.apps.contains(app.pkg), enabled = !locked, onCheckedChange = {
                     if (it) profile.apps.add(app.pkg) else profile.apps.remove(app.pkg)
                     Store.saveProfiles(c, profiles); refresh++
@@ -403,10 +484,10 @@ fun dockApps(c: Context, apps: List<AppInfo>): List<AppInfo> {
             }
         }
         Spacer(Modifier.height(16.dp))
-        Text("Dias e horários", color = Neon, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+        Text("Dias e horários", color = Ink, fontWeight = FontWeight.ExtraBold, fontFamily = Sora, fontSize = 18.sp)
         profile.schedules.forEachIndexed { i, s ->
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("${s.days} · ${s.start} · ${s.durationMin}min", color = Color.White, modifier = Modifier.weight(1f))
+                Text("${s.days} · ${s.start} · ${s.durationMin}min", color = Ink, modifier = Modifier.weight(1f))
                 Switch(checked = s.enabled, enabled = !locked, onCheckedChange = {
                     profile.schedules[i] = s.copy(enabled = it); Store.saveProfiles(c, profiles); refresh++
                 })
@@ -415,10 +496,10 @@ fun dockApps(c: Context, apps: List<AppInfo>): List<AppInfo> {
         var days by remember { mutableStateOf("Todos os dias") }
         var start by remember { mutableStateOf("08:00") }
         var dur by remember { mutableStateOf("60") }
-        OutlinedTextField(days, { days = it }, label = { Text("Dias (ex.: Seg Qua Sex)") }, modifier = Modifier.fillMaxWidth(), enabled = !locked)
+        SimField(days, { days = it }, "Dias (ex.: Seg Qua Sex)", enabled = !locked)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(start, { start = it }, label = { Text("Início") }, modifier = Modifier.weight(1f), enabled = !locked)
-            OutlinedTextField(dur, { dur = it }, label = { Text("Minutos") }, modifier = Modifier.weight(1f), enabled = !locked)
+            SimField(start, { start = it }, "Início", Modifier.weight(1f), !locked)
+            SimField(dur, { dur = it }, "Minutos", Modifier.weight(1f), !locked)
         }
         Button(onClick = {
             profile.schedules.add(Schedule(days, start, dur.toIntOrNull() ?: 60))
@@ -432,26 +513,25 @@ fun dockApps(c: Context, apps: List<AppInfo>): List<AppInfo> {
     val c = LocalContext.current
     var mode by remember { mutableStateOf(Store.getStr(c, "strict_mode", "choose")) }
     var phrase by remember { mutableStateOf(Store.getStr(c, "strict_phrase", "eu quero sair do detox")) }
-    Page("Modo rigoroso", back) {
-        Text("1 · Quando ele vale", color = Neon, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+    Page("Modo rigoroso", back, Icons.Outlined.Whatshot, Danger, "Geral, pra tudo. Só desativa com reza braba.") {
+        Text("1 · Quando ele vale", color = Ink, fontWeight = FontWeight.ExtraBold, fontFamily = Sora, fontSize = 18.sp)
         listOf("always" to "Sempre ligado", "choose" to "Escolher ao iniciar", "off" to "Desligado").forEach { (v, label) ->
             Row(Modifier.fillMaxWidth().clickable { mode = v; Store.putStr(c, "strict_mode", v) }.padding(vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 RadioButton(mode == v, { mode = v; Store.putStr(c, "strict_mode", v) })
-                Text(label, color = Color.White, fontSize = 17.sp)
+                Text(label, color = Ink, fontSize = 17.sp)
             }
         }
         ToggleRow("Rigoroso na próxima sessão", "", "strict_next")
-        Text("2 · Ritual de saída", color = Neon, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+        Text("2 · Ritual de saída", color = Ink, fontWeight = FontWeight.ExtraBold, fontFamily = Sora, fontSize = 18.sp)
         ToggleRow("Segurar o botão", "Etapa 1 da reza braba", "strict_hold", true)
-        OutlinedTextField(phrase, { phrase = it; Store.putStr(c, "strict_phrase", it) },
-            label = { Text("Frase pra digitar na mão") }, modifier = Modifier.fillMaxWidth())
+        SimField(phrase, { phrase = it; Store.putStr(c, "strict_phrase", it) }, "Frase pra digitar na mão")
         ToggleRow("Esperar o resfriamento", "60 segundos antes de sair", "strict_cooldown_on", true)
-        Text("3 · Travas", color = Neon, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+        Text("3 · Travas", color = Ink, fontWeight = FontWeight.ExtraBold, fontFamily = Sora, fontSize = 18.sp)
         ToggleRow("Bloquear edições no detox", "Perfil, dias, horários e apps", "strict_lock_edits", true)
         ToggleRow("Sem saída antes da hora", "Opção extrema", "strict_no_exit")
-        Text("4 · Configurações avançadas", color = Neon, fontWeight = FontWeight.Bold, fontSize = 19.sp)
-        Text("Sem todas, o rigoroso não tranca de verdade.", color = Color(0xFF9FB3A8))
+        Text("4 · Configurações avançadas", color = Ink, fontWeight = FontWeight.ExtraBold, fontFamily = Sora, fontSize = 18.sp)
+        Text("Sem todas, o rigoroso não tranca de verdade.", color = Muted)
         AdvRow("Acessibilidade", "Enxerga o app aberto e tampa os bloqueados", "adv_accessibility") {
             c.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         AdvRow("Sobrepor outros apps", "Tela de bloqueio por cima", "adv_overlay") {
@@ -476,34 +556,78 @@ fun dockApps(c: Context, apps: List<AppInfo>): List<AppInfo> {
     var v by remember { mutableStateOf(Store.getBool(c, key, false)) }
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).clickable { open() }) {
-            Text(title, color = Color.White, fontSize = 17.sp)
-            Text(subtitle, color = Color(0xFF9FB3A8), fontSize = 13.sp)
+            Text(title, color = Ink, fontSize = 17.sp)
+            Text(subtitle, color = Muted, fontSize = 13.sp)
         }
         Switch(checked = v, onCheckedChange = { v = it; Store.putBool(c, key, it); if (it) open() })
     }
 }
 
+@Composable fun Segmented(options: List<Pair<String, String>>, selected: String, onPick: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth().background(Card2, RoundedCornerShape(50)).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { (value, label) ->
+            Box(Modifier.weight(1f).background(if (selected == value) Cyan else Color.Transparent, RoundedCornerShape(50))
+                .clickable { onPick(value) }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                Text(label, color = if (selected == value) OnAccent else Muted, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Sora)
+            }
+        }
+    }
+}
 @Composable fun Appearance(back: () -> Unit) {
     val c = LocalContext.current
     var cols by remember { mutableStateOf(Store.getInt(c, "grid_cols", 4)) }
-    var theme by remember { mutableStateOf(Store.getStr(c, "theme", "verde neon")) }
-    Page("Aparência", back) {
-        Text("Tema / papel de parede", color = Neon, fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("verde neon", "noite roxa", "ciano", "preto").forEach { t ->
-                FilterChip(theme == t, { theme = t; Store.putStr(c, "theme", t) }, label = { Text(t) })
+    var iconSize by remember { mutableStateOf(Store.getInt(c, "icon_size", 52)) }
+    var theme by remember { mutableStateOf(Store.getStr(c, "theme", "lago")) }
+    val wallpapers = listOf("lago" to "Lago verde", "noite roxa" to "Noite roxa", "oceano" to "Oceano", "preto" to "Preto puro", "por do sol" to "Pôr do sol")
+    Page("Aparência", back, Icons.Outlined.Palette, Cyan, "Papel de parede, grade e ícones.") {
+        // Prévia miniatura da tela inicial, igual à simulação
+        Column(Modifier.fillMaxWidth().border(2.dp, Line, RoundedCornerShape(28.dp)).background(wallpaperBrush(theme), RoundedCornerShape(28.dp)).padding(16.dp)) {
+            Text("16:16", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Sora)
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha = .15f), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Search, null, tint = Color.White.copy(alpha = .7f), modifier = Modifier.size(14.dp)); Spacer(Modifier.width(6.dp))
+                Text("Buscar app", color = Color.White.copy(alpha = .7f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Spacer(Modifier.height(12.dp))
+            val preview = listOf(AppInfo("WhatsApp", "com.whatsapp"), AppInfo("Instagram", "com.instagram"), AppInfo("YouTube", "com.youtube"), AppInfo("Hyper", "com.hyper.browser"))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
+                preview.forEach { app -> Column(horizontalAlignment = Alignment.CenterHorizontally) { AppIcon(app, iconSize / 2); Text(app.label, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) } }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha = .10f), RoundedCornerShape(16.dp)).padding(8.dp), horizontalArrangement = Arrangement.SpaceAround) {
+                listOf(AppInfo("Telefone", "phone"), AppInfo("WhatsApp", "com.whatsapp"), AppInfo("Câmera", "camera"), AppInfo("Hyper", "com.hyper.browser")).forEach { AppIcon(it, iconSize / 2) }
             }
         }
-        Text("Grade: $cols colunas", color = Color.White, fontSize = 17.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(3, 4, 5).forEach { n -> FilterChip(cols == n, { cols = n; Store.putInt(c, "grid_cols", n) }, label = { Text("$n") }) }
+        Spacer(Modifier.height(8.dp))
+        Text("Prévia da tela inicial. Mudou aqui, já vale lá.", color = Muted, fontSize = 16.sp)
+        Spacer(Modifier.height(24.dp))
+        OptionCard {
+            Text("Papel de parede", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Sora)
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                wallpapers.forEach { (value, label) ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { theme = value; Store.putStr(c, "theme", value) }) {
+                        Box(Modifier.size(64.dp).then(if (theme == value) Modifier.border(3.dp, Cyan, RoundedCornerShape(16.dp)) else Modifier).background(wallpaperBrush(value), RoundedCornerShape(16.dp)))
+                        Spacer(Modifier.height(6.dp))
+                        Text(label, color = if (theme == value) Cyan else Muted, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            Spacer(Modifier.height(24.dp)); Box(Modifier.fillMaxWidth().height(1.dp).background(Line)); Spacer(Modifier.height(24.dp))
+            Text("Grade", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Sora)
+            Text("Quantas colunas de apps.", color = Muted, fontSize = 16.sp); Spacer(Modifier.height(12.dp))
+            Segmented(listOf("3" to "3", "4" to "4", "5" to "5"), cols.toString()) { cols = it.toInt(); Store.putInt(c, "grid_cols", cols) }
+            Spacer(Modifier.height(24.dp)); Box(Modifier.fillMaxWidth().height(1.dp).background(Line)); Spacer(Modifier.height(24.dp))
+            Text("Tamanho dos ícones", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Sora); Spacer(Modifier.height(12.dp))
+            Segmented(listOf("44" to "Pequeno", "52" to "Médio", "64" to "Grande"), iconSize.toString()) { iconSize = it.toInt(); Store.putInt(c, "icon_size", iconSize) }
+            Spacer(Modifier.height(12.dp))
+            ToggleRow("Mostrar nomes dos apps", "", "show_names", true, Icons.Outlined.TextFields)
+            ToggleRow("Mostrar relógio", "", "show_clock", true, Icons.Outlined.AccessTime)
         }
-        ToggleRow("Mostrar nomes dos apps", "", "show_names", true)
-        ToggleRow("Mostrar relógio", "", "show_clock", true)
     }
 }
 @Composable fun Behavior(back: () -> Unit) {
-    Page("Comportamento", back) {
+    Page("Tela inicial", back, Icons.Outlined.GridView, Cyan, "O que aparece na tela inicial.") {
         ToggleRow("Barra de busca", "Buscar app na tela inicial", "show_search", true)
         ToggleRow("Dock", "Barra fixa embaixo", "show_dock", true)
         ToggleRow("Esconder apps bloqueados", "Durante o detox eles somem", "hide_blocked", true)
@@ -512,7 +636,7 @@ fun dockApps(c: Context, apps: List<AppInfo>): List<AppInfo> {
     }
 }
 @Composable fun Gestures(back: () -> Unit) {
-    Page("Gestos", back) {
+    Page("Gestos", back, Icons.Outlined.PanTool, Cyan) {
         ToggleRow("Deslizar pra cima", "Abre a gaveta de apps", "gesture_up", true)
         ToggleRow("Deslizar pra baixo", "Abre as notificações", "gesture_down", true)
         ToggleRow("Dois toques", "Bloqueia a tela", "gesture_double_tap")
@@ -521,13 +645,13 @@ fun dockApps(c: Context, apps: List<AppInfo>): List<AppInfo> {
 }
 @Composable fun Help(back: () -> Unit) {
     val c = LocalContext.current
-    Page("Ativação e permissões", back) {
-        Text("1. Defina o Detox como tela inicial padrão nas configurações do Android.", color = Color.White, fontSize = 16.sp)
+    Page("Ativação e desempenho", back, Icons.Outlined.HelpOutline, Neon) {
+        Text("1. Defina o Detox como tela inicial padrão nas configurações do Android.", color = Ink, fontSize = 16.sp)
         Button(onClick = { c.startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }) { Text("Escolher tela inicial padrão") }
         Spacer(Modifier.height(12.dp))
-        Text("2. Ligue a acessibilidade pra tampar os apps bloqueados.", color = Color.White, fontSize = 16.sp)
+        Text("2. Ligue a acessibilidade pra tampar os apps bloqueados.", color = Ink, fontSize = 16.sp)
         Button(onClick = { c.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) { Text("Abrir acessibilidade") }
         Spacer(Modifier.height(12.dp))
-        Text("Desempenho: grade simples e busca instantânea, sem animação pesada no modo rápido.", color = Color(0xFF9FB3A8))
+        Text("Desempenho: grade simples e busca instantânea, sem animação pesada no modo rápido.", color = Muted)
     }
 }
