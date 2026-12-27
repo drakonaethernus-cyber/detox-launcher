@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources><style name="Theme.Detox" parent="android:Theme.Material.NoActionBar"><item name="android:windowBackground">#050807</item><item name="android:statusBarColor">#050807</item></style></resources>
