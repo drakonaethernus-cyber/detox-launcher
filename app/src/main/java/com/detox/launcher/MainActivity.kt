@@ -12,6 +12,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -144,6 +146,26 @@ fun iconColor(pkg: String): Color = IconPalette[Math.floorMod(pkg.hashCode(), Ic
     }
 }
 
+
+fun dockApps(c: Context, apps: List<AppInfo>): List<AppInfo> {
+    val pm = c.packageManager
+    fun resolve(intent: Intent): AppInfo? {
+        val pkg = pm.resolveActivity(intent, 0)?.activityInfo?.packageName ?: return null
+        return apps.firstOrNull { it.pkg == pkg }
+    }
+    val picks = listOfNotNull(
+        resolve(Intent(Intent.ACTION_DIAL)),
+        resolve(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MESSAGING)),
+        resolve(Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE))
+    ).distinctBy { it.pkg }
+    // Completa com favoritos comuns se algum nao resolver
+    val extra = apps.filter { it.pkg !in picks.map { p -> p.pkg } &&
+        listOf("whatsapp","chrome","camera","telefone","phone","mensagens","messages")
+            .any { k -> it.label.lowercase().contains(k) || it.pkg.contains(k) } }
+    return (picks + extra).distinctBy { it.pkg }.take(3)
+}
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable fun Home(openSettings: () -> Unit) {
     val c = LocalContext.current
     val apps = remember { installedApps(c) }
@@ -152,44 +174,95 @@ fun iconColor(pkg: String): Color = IconPalette[Math.floorMod(pkg.hashCode(), Ic
     LaunchedEffect(Unit) { while (true) { now = Date(); delay(1000) } }
     val active = Store.activeProfile(c)
     val allowed = Store.allowedPackages(c)
-    val cols = Store.getInt(c, "grid_cols", 4)
+    val cols = Store.getInt(c, "grid_cols", 4).coerceIn(3, 5)
     val showNames = Store.getBool(c, "show_names", true)
-    val visible = apps.filter { (active == null || allowed.contains(it.pkg)) &&
-        (query.isEmpty() || it.label.contains(query, ignoreCase = true)) }
-    Column(Modifier.fillMaxSize().background(Bg).padding(20.dp)) {
-        Text(SimpleDateFormat("HH:mm", Locale.getDefault()).format(now),
-            color = Color.White, fontSize = 56.sp, fontWeight = FontWeight.Light)
-        Text(SimpleDateFormat("EEEE, d 'de' MMMM", Locale("pt", "BR")).format(now), color = Neon, fontSize = 16.sp)
-        Spacer(Modifier.height(16.dp))
-        if (Store.getBool(c, "show_search", true)) {
+    val visible = apps.filter { active == null || allowed.contains(it.pkg) }
+    val dock = remember(visible) { dockApps(c, visible) }
+    val rest = visible.filter { it.pkg !in dock.map { d -> d.pkg } }
+    val perPage = cols * 5
+    val pages = rest.chunked(perPage)
+    val pageCount = 1 + pages.size
+    val pager = rememberPagerState(pageCount = { pageCount })
+
+    @Composable fun AppCell(app: AppInfo) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.clickable { launch(c, app.pkg) }.padding(vertical = 4.dp)) {
+            LetterIcon(app.label, app.pkg, 60, 26)
+            if (showNames) Text(app.label, color = Color.White, fontSize = 13.sp, maxLines = 1)
+        }
+    }
+
+    Column(Modifier.fillMaxSize().background(Bg).padding(horizontal = 20.dp, vertical = 16.dp)) {
+        if (query.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
             OutlinedTextField(query, { query = it }, placeholder = { Text("Buscar app") },
                 modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), singleLine = true)
             Spacer(Modifier.height(16.dp))
-        }
-        LazyVerticalGrid(GridCells.Fixed(cols), Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            items(visible) { app ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.clickable { launch(c, app.pkg) }) {
-                    LetterIcon(app.label, app.pkg, 60, 26)
-                    if (showNames) Text(app.label, color = Color.White, fontSize = 13.sp, maxLines = 1)
-                }
+            val results = visible.filter { it.label.contains(query, ignoreCase = true) }
+            LazyVerticalGrid(GridCells.Fixed(cols), Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                items(results) { app -> AppCell(app) }
             }
-            item {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { openSettings() }) {
-                    Box(Modifier.size(60.dp).background(Violet, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
-                        Text("⚙", color = Color.White, fontSize = 28.sp)
+        } else {
+            HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
+                if (page == 0) {
+                    // Tela inicial limpa, igual a simulacao: relogio, data e busca.
+                    Column(Modifier.fillMaxSize().padding(top = 48.dp)) {
+                        if (Store.getBool(c, "show_clock", true)) {
+                            Text(SimpleDateFormat("HH:mm", Locale.getDefault()).format(now),
+                                color = Color.White, fontSize = 72.sp, fontWeight = FontWeight.Light)
+                            Text(SimpleDateFormat("EEEE, d 'de' MMMM", Locale("pt", "BR")).format(now),
+                                color = Neon, fontSize = 18.sp)
+                        }
+                        Spacer(Modifier.height(28.dp))
+                        if (Store.getBool(c, "show_search", true)) {
+                            OutlinedTextField(query, { query = it }, placeholder = { Text("Buscar app") },
+                                modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), singleLine = true)
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Text("Deslize para o lado para ver os apps →",
+                            color = Color(0xFF9FB3A8), fontSize = 15.sp,
+                            modifier = Modifier.align(Alignment.CenterHorizontally))
+                        Spacer(Modifier.height(16.dp))
                     }
-                    if (showNames) Text("Ajustes", color = Color.White, fontSize = 13.sp)
+                } else {
+                    val pageApps = pages.getOrElse(page - 1) { emptyList() }
+                    LazyVerticalGrid(GridCells.Fixed(cols), Modifier.fillMaxSize().padding(top = 24.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                        userScrollEnabled = false) {
+                        items(pageApps) { app -> AppCell(app) }
+                    }
+                }
+            }
+            // Pontinhos das paginas
+            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                horizontalArrangement = Arrangement.Center) {
+                repeat(pageCount) { i ->
+                    Box(Modifier.padding(horizontal = 4.dp).size(if (i == pager.currentPage) 10.dp else 7.dp)
+                        .background(if (i == pager.currentPage) Neon else Color(0xFF3A4A42), RoundedCornerShape(50)))
                 }
             }
         }
-        // Dock: primeiros apps permitidos/todos
+        // Dock de verdade: Telefone, Mensagens, Camera + Ajustes do launcher
         if (Store.getBool(c, "show_dock", true)) {
-            Row(Modifier.fillMaxWidth().background(Card, RoundedCornerShape(24.dp)).padding(12.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly) {
-                visible.take(4).forEach { app ->
-                    Box(Modifier.clickable { launch(c, app.pkg) }) { LetterIcon(app.label, app.pkg, 52, 22) }
+            Row(Modifier.fillMaxWidth().background(Card, RoundedCornerShape(28.dp)).padding(14.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                dock.forEach { app ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.clickable { launch(c, app.pkg) }) {
+                        LetterIcon(app.label, app.pkg, 56, 24)
+                        if (showNames) Text(app.label, color = Color.White, fontSize = 12.sp, maxLines = 1)
+                    }
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.clickable { openSettings() }) {
+                    Box(Modifier.size(56.dp).background(Violet.copy(alpha = 0.22f), RoundedCornerShape(19.dp)),
+                        contentAlignment = Alignment.Center) {
+                        Text("⚙", color = Violet, fontSize = 28.sp)
+                    }
+                    if (showNames) Text("Ajustes", color = Color.White, fontSize = 12.sp)
                 }
             }
         }
